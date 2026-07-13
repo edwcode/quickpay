@@ -11,7 +11,8 @@ const SEED_PRODUCTS: Product[] = [
     priceInCents: 18990000,
     currency: 'COP',
     stock: 12,
-    imageUrl: 'https://picsum.photos/seed/nova-beat/600/600',
+    imageUrl:
+      'https://images.unsplash.com/photo-1713801129175-8e60c67e0412?auto=format&fit=crop&w=600&h=600&q=80',
   },
   {
     id: 'nova-fit',
@@ -20,7 +21,8 @@ const SEED_PRODUCTS: Product[] = [
     priceInCents: 34990000,
     currency: 'COP',
     stock: 8,
-    imageUrl: 'https://picsum.photos/seed/nova-fit/600/600',
+    imageUrl:
+      'https://images.unsplash.com/photo-1722153105551-cfea928e80de?auto=format&fit=crop&w=600&h=600&q=80',
   },
   {
     id: 'nova-sound',
@@ -30,7 +32,8 @@ const SEED_PRODUCTS: Product[] = [
     priceInCents: 12990000,
     currency: 'COP',
     stock: 15,
-    imageUrl: 'https://picsum.photos/seed/nova-sound/600/600',
+    imageUrl:
+      'https://images.unsplash.com/photo-1518671678551-911467efe539?auto=format&fit=crop&w=600&h=600&q=80',
   },
   {
     id: 'nova-power',
@@ -40,7 +43,8 @@ const SEED_PRODUCTS: Product[] = [
     priceInCents: 5990000,
     currency: 'COP',
     stock: 30,
-    imageUrl: 'https://picsum.photos/seed/nova-power/600/600',
+    imageUrl:
+      'https://images.unsplash.com/photo-1693155257465-f29b58ecadaa?auto=format&fit=crop&w=600&h=600&q=80',
   },
   {
     id: 'nova-type',
@@ -49,7 +53,8 @@ const SEED_PRODUCTS: Product[] = [
     priceInCents: 21990000,
     currency: 'COP',
     stock: 10,
-    imageUrl: 'https://picsum.photos/seed/nova-type/600/600',
+    imageUrl:
+      'https://images.unsplash.com/photo-1756388371735-cc845c578200?auto=format&fit=crop&w=600&h=600&q=80',
   },
 ];
 
