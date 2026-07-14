@@ -51,7 +51,7 @@ export function isExpiryValid(month: string, year: string): boolean {
 
 export function formatCardNumber(rawNumber: string): string {
   return digitsOnly(rawNumber)
-    .slice(0, 19)
+    .slice(0, 16)
     .replace(/(\d{4})(?=\d)/g, '$1 ');
 }
 
@@ -74,7 +74,7 @@ export function validateCardForm(values: CardFormValues): CardFormErrors {
   const errors: CardFormErrors = {};
   const number = digitsOnly(values.number);
 
-  if (number.length < 13 || number.length > 19) {
+  if (number.length !== 16) {
     errors.number = 'Ingresa un número de tarjeta válido';
   } else if (!luhnCheck(number)) {
     errors.number = 'El número de tarjeta no es válido';
@@ -86,7 +86,7 @@ export function validateCardForm(values: CardFormValues): CardFormErrors {
     errors.expiry = 'Fecha de vencimiento inválida';
   }
 
-  if (!/^\d{3,4}$/.test(values.cvc)) {
+  if (!/^\d{3}$/.test(values.cvc)) {
     errors.cvc = 'CVC inválido';
   }
 

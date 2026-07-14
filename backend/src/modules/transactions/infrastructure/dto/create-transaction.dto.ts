@@ -12,11 +12,11 @@ import {
 
 export class CardDto {
   @IsString()
-  @Matches(/^\d{13,19}$/, { message: 'card number must be 13-19 digits' })
+  @Matches(/^\d{16}$/, { message: 'card number must be exactly 16 digits' })
   number!: string;
 
   @IsString()
-  @Matches(/^\d{3,4}$/, { message: 'cvc must be 3 or 4 digits' })
+  @Matches(/^\d{3}$/, { message: 'cvc must be exactly 3 digits' })
   cvc!: string;
 
   @IsString()
