@@ -64,7 +64,19 @@ yarn-error.log
 .metro-health-check*
 
 # testing
-/coverage
+coverage/
+
+# backend build output
+backend/dist/
+
+# environment secrets
+.env
+.env.local
+backend/.env
+
+# release artifacts we do want to keep in the repo
+!release/*.apk
+!release/*.ipa
 
 # Yarn
 .yarn/*
