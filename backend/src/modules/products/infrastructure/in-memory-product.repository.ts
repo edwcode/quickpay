@@ -56,6 +56,26 @@ const SEED_PRODUCTS: Product[] = [
     imageUrl:
       'https://images.unsplash.com/photo-1756388371735-cc845c578200?auto=format&fit=crop&w=600&h=600&q=80',
   },
+  {
+    id: 'nova-mouse',
+    name: 'Mouse Nova Click',
+    description: 'Mouse inalámbrico ergonómico con sensor de alta precisión.',
+    priceInCents: 8990000,
+    currency: 'COP',
+    stock: 20,
+    imageUrl:
+      'https://images.unsplash.com/photo-1615309662146-255e7532957e?auto=format&fit=crop&w=600&h=600&q=80',
+  },
+  {
+    id: 'nova-buds',
+    name: 'Audífonos Nova Buds',
+    description: 'Audífonos inalámbricos intraauriculares con estuche de carga.',
+    priceInCents: 14990000,
+    currency: 'COP',
+    stock: 18,
+    imageUrl:
+      'https://images.unsplash.com/photo-1572569979132-b4f10c9ec185?auto=format&fit=crop&w=600&h=600&q=80',
+  },
 ];
 
 @Injectable()
