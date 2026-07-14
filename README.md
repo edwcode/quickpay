@@ -1,97 +1,194 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Nova Store — checkout con tarjeta de crédito
 
-# Getting Started
+Prueba técnica de mobile + backend: un checkout de tarjeta de crédito de punta a punta.
+La app es una tienda de tecnología ficticia (Nova Store) con un catálogo simple, carrito,
+formulario de tarjeta con validación y detección de marca, resumen de pago y pantalla de
+resultado de la transacción. El backend crea la transacción, la envía a una pasarela de
+pagos en modo sandbox y actualiza inventario según el resultado.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+Monorepo:
 
-## Step 1: Start Metro
-
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
-
-```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+```
+.
+├── App.tsx, index.js, src/        # app móvil (React Native CLI, sin Expo)
+├── backend/                       # API en NestJS
+├── android/, ios/                 # proyectos nativos
+└── release/                       # .apk / .ipa listos para instalar
 ```
 
-## Step 2: Build and run your app
+## Stack
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+**Mobile**
+- React Native 0.86 (React Native CLI puro, sin Expo), TypeScript
+- Redux Toolkit + `react-redux` (Flux) para el estado global
+- `redux-persist` sobre `AsyncStorage`, con el estado de checkout cifrado con AES
+  (`crypto-js`) antes de tocar disco
+- React Navigation (native-stack)
+- Jest + `@testing-library/react-native` para pruebas
 
-### Android
+**Backend**
+- NestJS + TypeScript
+- Arquitectura hexagonal por módulo: `domain/` (entidades y puertos) → `application/`
+  (casos de uso) → `infrastructure/` (controladores, repositorios, adaptador de la
+  pasarela de pago). Los repositorios son en memoria (sin base de datos externa que
+  levantar) e implementan una interfaz de dominio, así que cambiarlos por Postgres/Mongo
+  más adelante es cuestión de escribir un adaptador nuevo.
+- Jest para pruebas unitarias
 
-```sh
-# Using npm
-npm run android
+## Cómo correrlo
 
-# OR using Yarn
-yarn android
+### 1. Backend
+
+```bash
+cd backend
+cp .env.example .env       # ya trae las llaves de sandbox de la prueba
+npm install
+npm run start:dev          # http://localhost:3000
 ```
 
-### iOS
+Variables de entorno (`backend/.env`):
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+| variable | descripción |
+|---|---|
+| `PORT` | puerto del servidor (default 3000) |
+| `PAYMENTS_API_BASE_URL` | URL base de la pasarela en sandbox |
+| `PAYMENTS_API_PUBLIC_KEY` | llave pública (tokenización de tarjeta) |
+| `PAYMENTS_API_PRIVATE_KEY` | llave privada (creación/consulta de transacciones) |
+| `PAYMENTS_API_INTEGRITY_SECRET` | secreto para la firma de integridad de la transacción |
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+### 2. Mobile
 
-```sh
-bundle install
-```
+```bash
+npm install
 
-Then, and every time you update your native dependencies, run:
-
-```sh
+# iOS
+bundle install               # solo la primera vez
 bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
 npm run ios
 
-# OR using Yarn
-yarn ios
+# Android
+npm run android
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+La app apunta al backend en `src/services/config.ts`. Por defecto usa
+`http://10.0.2.2:3000` en el emulador de Android (alias al `localhost` de la máquina)
+y `http://localhost:3000` en iOS. Si corres en un dispositivo físico, cambia esa
+constante por la IP de tu máquina en la red local.
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+Con el backend corriendo, `npm run ios` deja la app usable de inmediato: catálogo
+cargado desde `/products`, carrito, checkout y pago real contra el sandbox.
 
-## Step 3: Modify your app
+## El flujo de la app
 
-Now that you have successfully run the app, let's make changes!
+1. **Splash** — mientras se resuelve la llave de cifrado y se arma el store.
+2. **Home** — grid de productos (nombre, descripción, precio, stock) con un stepper
+   para agregar 1 a N unidades de cada uno.
+3. **Selección** — ocurre en la misma Home; el carrito puede tener varios productos a
+   la vez.
+4. **Checkout** — resumen del pedido y botón "Pagar con tarjeta de crédito", que abre
+   un backdrop (bottom sheet) con el formulario de tarjeta.
+5. **Datos de tarjeta** — número, nombre del titular, vencimiento y CVC, con
+   validación de Luhn, vencimiento y detección de marca (Visa/Mastercard) en vivo.
+6. **Resumen de pago** — segundo backdrop con el detalle del pedido, la tarjeta
+   enmascarada y el correo del comprador. Al confirmar, se llama al backend.
+7. **Resultado de la transacción** — aprobado, rechazado o error, con el detalle de
+   la transacción y un botón para volver a la tienda (limpia carrito y estado).
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Si el backend rechaza la solicitud por datos incompletos/ inválidos (400) o por un
+error de red, se muestra un toast y el usuario se queda en checkout para corregir. Si
+la transacción sí llegó a la pasarela y fue aprobada o rechazada, eso se muestra como
+resultado final en la última pantalla — es la diferencia entre "no pudimos ni intentar
+cobrar" y "cobramos, y así salió".
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+## Qué pasa en el backend cuando se paga
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+`POST /transactions` recibe los ítems del carrito, el correo y los datos de tarjeta:
 
-## Congratulations! :tada:
+1. Resuelve cada producto, valida stock y calcula el total.
+2. Crea la transacción en estado `PENDING` con una referencia única.
+3. Tokeniza la tarjeta y crea la transacción en la pasarela (sandbox).
+4. Hace poll de la transacción hasta que deja de estar `PENDING` (con límite de
+   intentos).
+5. Actualiza la transacción local con el resultado (`APPROVED` / `DECLINED` / `ERROR`)
+   y, solo si fue aprobada, descuenta el stock de cada producto.
 
-You've successfully run and modified your React Native App. :partying_face:
+`GET /products` y `GET /transactions/:id` completan la API. Las validaciones de DTO
+(`class-validator`) rechazan de una vez cualquier solicitud con datos de tarjeta
+incompletos, sin necesidad de llegar a la pasarela.
 
-### Now what?
+### Tarjetas de prueba (sandbox)
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
+- `4242 4242 4242 4242` → aprobada
+- `4111 1111 1111 1111` → rechazada
 
-# Troubleshooting
+Cualquier fecha de vencimiento futura y CVC de 3 dígitos.
 
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
+## Seguridad y persistencia
 
-# Learn More
+- El carrito se persiste tal cual (no es información sensible).
+- El resultado de la última transacción se persiste cifrado con AES. La llave de
+  cifrado se genera una vez con `react-native-get-random-values` (polyfill de
+  `crypto.getRandomValues`, indispensable en RN porque no existe Web Crypto nativo) y
+  se guarda en `AsyncStorage`. Si por lo que sea no se puede leer/escribir el storage,
+  la app no se cuelga: sigue con una llave de sesión y el usuario ni se entera.
+- El número completo de tarjeta y el CVC nunca se persisten — solo viven en el estado
+  local del formulario mientras se está pagando, y se descartan apenas se envía el
+  pago.
 
-To learn more about React Native, take a look at the following resources:
+## Tests y cobertura
 
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+```bash
+npm test              # mobile
+npm run test:coverage # con reporte de cobertura (mobile)
+
+cd backend
+npm test
+npm run test:cov      # con reporte de cobertura
+```
+
+**Backend** — 37 tests, 11 suites:
+
+| | Statements | Branch | Functions | Lines |
+|---|---|---|---|---|
+| Total | 99.5% | 83.33% | 100% | 99.43% |
+
+**Mobile** — 77 tests, 21 suites:
+
+| | Statements | Branch | Functions | Lines |
+|---|---|---|---|---|
+| Total | 96.11% | 86.27% | 94.11% | 96.16% |
+
+Ambos superan el 80% pedido. El único archivo que se queda corto en cobertura de
+funciones es `RootNavigator.tsx` (pura configuración de navegación, sin lógica que
+probar de forma útil).
+
+## Docker (backend)
+
+```bash
+cd backend
+docker build -t nova-checkout-api .
+docker run --env-file .env -p 3000:3000 nova-checkout-api
+```
+
+El Dockerfile es multi-stage (build + runtime en `node:20-alpine`). No hay despliegue
+en la nube para esta entrega — se dejó por fuera del alcance a propósito, ver más
+abajo.
+
+## Decisiones y límites conocidos
+
+- **Un solo producto o varios a la vez**: el backend acepta un arreglo de ítems por
+  transacción, así que el carrito puede tener varios productos distintos en una sola
+  compra.
+- **Repositorios en memoria**: el catálogo y las transacciones viven en memoria del
+  proceso del backend (se resetean si el servidor se reinicia). Está detrás de una
+  interfaz de dominio (`ProductRepository`, `TransactionRepository`), así que
+  cambiarlos por una base de datos real es agregar un adaptador nuevo sin tocar los
+  casos de uso.
+- **Sin deploy en la nube**: se corre local + Dockerfile, sin publicar en AWS/Render.
+- **Sin Docker probado localmente**: no tengo Docker instalado en mi máquina para
+  correr el build de la imagen, así que el Dockerfile sigue el patrón estándar
+  multi-stage pero no lo verifiqué armando la imagen. El código que empaqueta sí
+  está probado (`npm run build` + `npm test` pasan). Antes de usarlo como imagen
+  final, corran `docker build` una vez para confirmar.
+- **Imágenes de producto**: se usan imágenes de stock (`picsum.photos`) como
+  placeholder visual — no hay assets de producto reales en esta prueba.
