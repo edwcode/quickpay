@@ -143,6 +143,9 @@ export class CardPaymentGateway implements PaymentGateway {
             installments: 1,
           },
           ...(signature ? { signature } : {}),
+          ...(command.taxInCents
+            ? { taxes: [{ type: 'VAT', amount_in_cents: command.taxInCents }] }
+            : {}),
         },
         { headers: { Authorization: `Bearer ${privateKey}` } },
       ),

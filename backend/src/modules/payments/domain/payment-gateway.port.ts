@@ -1,6 +1,7 @@
 export interface ChargeCardCommand {
   reference: string;
   amountInCents: number;
+  taxInCents?: number;
   currency: string;
   customerEmail: string;
   card: {

@@ -11,6 +11,8 @@ export interface Transaction {
   id: string;
   reference: string;
   status: TransactionStatus;
+  subtotalInCents: number;
+  taxInCents: number;
   amountInCents: number;
   currency: string;
   customerEmail: string;

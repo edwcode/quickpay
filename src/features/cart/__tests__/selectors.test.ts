@@ -3,6 +3,8 @@ import {
   selectCartDetails,
   selectCartItemCount,
   selectCartLines,
+  selectCartSubtotalInCents,
+  selectCartTaxInCents,
   selectCartTotalInCents,
 } from '../selectors';
 
@@ -45,9 +47,19 @@ describe('cart selectors', () => {
     expect(selectCartDetails(state)).toEqual([]);
   });
 
-  it('selectCartTotalInCents sums every line subtotal', () => {
+  it('selectCartSubtotalInCents sums every line subtotal', () => {
     const state = buildState();
-    expect(selectCartTotalInCents(state)).toBe(20000);
+    expect(selectCartSubtotalInCents(state)).toBe(20000);
+  });
+
+  it('selectCartTaxInCents applies 19% IVA to the subtotal', () => {
+    const state = buildState();
+    expect(selectCartTaxInCents(state)).toBe(3800);
+  });
+
+  it('selectCartTotalInCents adds the IVA to the subtotal', () => {
+    const state = buildState();
+    expect(selectCartTotalInCents(state)).toBe(23800);
   });
 
   it('selectCartItemCount sums quantities across lines', () => {

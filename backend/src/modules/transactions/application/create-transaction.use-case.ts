@@ -12,6 +12,7 @@ import { Transaction, TransactionItem } from '../domain/transaction';
 import { TRANSACTION_REPOSITORY } from '../domain/transaction.repository';
 import type { TransactionRepository } from '../domain/transaction.repository';
 import { CreateTransactionDto } from '../infrastructure/dto/create-transaction.dto';
+import { calculateIva } from './calculate-tax';
 import { generateReference } from './generate-reference';
 
 @Injectable()
@@ -25,7 +26,7 @@ export class CreateTransactionUseCase {
 
   async execute(dto: CreateTransactionDto): Promise<Transaction> {
     const items: TransactionItem[] = [];
-    let amountInCents = 0;
+    let subtotalInCents = 0;
     let currency = 'COP';
 
     for (const requested of dto.items) {
@@ -40,7 +41,7 @@ export class CreateTransactionUseCase {
           `Not enough stock for ${product.name}`,
         );
       }
-      amountInCents += product.priceInCents * requested.quantity;
+      subtotalInCents += product.priceInCents * requested.quantity;
       currency = product.currency;
       items.push({
         productId: product.id,
@@ -50,6 +51,9 @@ export class CreateTransactionUseCase {
       });
     }
 
+    const taxInCents = calculateIva(subtotalInCents);
+    const amountInCents = subtotalInCents + taxInCents;
+
     const reference = generateReference();
     const now = new Date();
 
@@ -57,6 +61,8 @@ export class CreateTransactionUseCase {
       id: randomUUID(),
       reference,
       status: 'PENDING',
+      subtotalInCents,
+      taxInCents,
       amountInCents,
       currency,
       customerEmail: dto.customerEmail,
@@ -68,6 +74,7 @@ export class CreateTransactionUseCase {
     const result = await this.paymentGateway.charge({
       reference,
       amountInCents,
+      taxInCents,
       currency,
       customerEmail: dto.customerEmail,
       card: dto.card,

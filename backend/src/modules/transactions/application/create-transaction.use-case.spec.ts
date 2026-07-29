@@ -8,6 +8,7 @@ import {
 } from '../../payments/domain/payment-gateway.port';
 import { TransactionRepository } from '../domain/transaction.repository';
 import { CreateTransactionDto } from '../infrastructure/dto/create-transaction.dto';
+import { calculateIva } from './calculate-tax';
 
 const product: Product = {
   id: 'nova-beat',
@@ -74,10 +75,19 @@ describe('CreateTransactionUseCase', () => {
     const result = await useCase.execute(dto);
 
     expect(transactions.create).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'PENDING', amountInCents: 40000 }),
+      expect.objectContaining({
+        status: 'PENDING',
+        subtotalInCents: 40000,
+        taxInCents: 7600,
+        amountInCents: 47600,
+      }),
     );
     expect(gateway.charge).toHaveBeenCalledWith(
-      expect.objectContaining({ amountInCents: 40000, currency: 'COP' }),
+      expect.objectContaining({
+        amountInCents: 47600,
+        taxInCents: 7600,
+        currency: 'COP',
+      }),
     );
     expect(products.decrementStock).toHaveBeenCalledWith('nova-beat', 2);
     expect(result.status).toBe('APPROVED');
@@ -163,8 +173,12 @@ describe('CreateTransactionUseCase', () => {
 
     const result = await useCase.execute(multiItemDto);
 
+    const expectedSubtotal = 20000 * 2 + 5000;
     expect(gateway.charge).toHaveBeenCalledWith(
-      expect.objectContaining({ amountInCents: 20000 * 2 + 5000 }),
+      expect.objectContaining({
+        amountInCents: expectedSubtotal + calculateIva(expectedSubtotal),
+        taxInCents: calculateIva(expectedSubtotal),
+      }),
     );
     expect(products.decrementStock).toHaveBeenCalledWith('nova-beat', 2);
     expect(products.decrementStock).toHaveBeenCalledWith('nova-power', 1);

@@ -288,4 +288,78 @@ describe('CardPaymentGateway', () => {
     const transactionCallBody = (http.post as jest.Mock).mock.calls[1][1];
     expect(transactionCallBody.signature).toBeUndefined();
   });
+
+  it('includes the VAT breakdown when taxInCents is provided', async () => {
+    const http = {
+      get: jest
+        .fn()
+        .mockReturnValueOnce(
+          of({
+            data: {
+              data: {
+                presigned_acceptance: { acceptance_token: 'accept-token' },
+              },
+            },
+          }),
+        )
+        .mockReturnValueOnce(
+          of({ data: { data: { id: 'gateway-tx-6', status: 'APPROVED' } } }),
+        ),
+      post: jest
+        .fn()
+        .mockReturnValueOnce(
+          of({
+            data: { data: { id: 'tok_6', brand: 'VISA', last_four: '4242' } },
+          }),
+        )
+        .mockReturnValueOnce(
+          of({ data: { data: { id: 'gateway-tx-6', status: 'PENDING' } } }),
+        ),
+    } as unknown as HttpService;
+
+    const gateway = new CardPaymentGateway(http, buildConfig());
+
+    await gateway.charge({ ...command, taxInCents: 1900 });
+
+    const transactionCallBody = (http.post as jest.Mock).mock.calls[1][1];
+    expect(transactionCallBody.taxes).toEqual([
+      { type: 'VAT', amount_in_cents: 1900 },
+    ]);
+  });
+
+  it('omits the taxes field when taxInCents is not provided', async () => {
+    const http = {
+      get: jest
+        .fn()
+        .mockReturnValueOnce(
+          of({
+            data: {
+              data: {
+                presigned_acceptance: { acceptance_token: 'accept-token' },
+              },
+            },
+          }),
+        )
+        .mockReturnValueOnce(
+          of({ data: { data: { id: 'gateway-tx-7', status: 'APPROVED' } } }),
+        ),
+      post: jest
+        .fn()
+        .mockReturnValueOnce(
+          of({
+            data: { data: { id: 'tok_7', brand: 'VISA', last_four: '4242' } },
+          }),
+        )
+        .mockReturnValueOnce(
+          of({ data: { data: { id: 'gateway-tx-7', status: 'PENDING' } } }),
+        ),
+    } as unknown as HttpService;
+
+    const gateway = new CardPaymentGateway(http, buildConfig());
+
+    await gateway.charge(command);
+
+    const transactionCallBody = (http.post as jest.Mock).mock.calls[1][1];
+    expect(transactionCallBody.taxes).toBeUndefined();
+  });
 });

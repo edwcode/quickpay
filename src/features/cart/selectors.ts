@@ -34,8 +34,19 @@ export const selectCartDetails = createSelector(
       .filter((line): line is CartLineWithProduct => line !== null),
 );
 
-export const selectCartTotalInCents = createSelector([selectCartDetails], (lines) =>
+export const TAX_RATE = 0.19;
+
+export const selectCartSubtotalInCents = createSelector([selectCartDetails], (lines) =>
   lines.reduce((total, line) => total + line.subtotalInCents, 0),
+);
+
+export const selectCartTaxInCents = createSelector([selectCartSubtotalInCents], (subtotalInCents) =>
+  Math.round(subtotalInCents * TAX_RATE),
+);
+
+export const selectCartTotalInCents = createSelector(
+  [selectCartSubtotalInCents, selectCartTaxInCents],
+  (subtotalInCents, taxInCents) => subtotalInCents + taxInCents,
 );
 
 export function selectCartItemCount(state: RootState): number {

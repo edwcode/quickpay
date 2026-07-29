@@ -10,6 +10,8 @@ import { PrimaryButton } from './PrimaryButton';
 
 interface Props {
   lines: CartLineWithProduct[];
+  subtotalInCents: number;
+  taxInCents: number;
   totalInCents: number;
   cardBrand: CardBrand;
   cardLastFour: string;
@@ -19,7 +21,16 @@ interface Props {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function PaymentSummary({ lines, totalInCents, cardBrand, cardLastFour, loading, onConfirm }: Props) {
+export function PaymentSummary({
+  lines,
+  subtotalInCents,
+  taxInCents,
+  totalInCents,
+  cardBrand,
+  cardLastFour,
+  loading,
+  onConfirm,
+}: Props) {
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
 
@@ -47,6 +58,16 @@ export function PaymentSummary({ lines, totalInCents, cardBrand, cardLastFour, l
       ))}
 
       <View style={styles.divider} />
+
+      <View style={styles.lineRow}>
+        <Text style={styles.lineName}>Subtotal</Text>
+        <Text style={styles.lineAmount}>{formatCOP(subtotalInCents)}</Text>
+      </View>
+
+      <View style={styles.lineRow}>
+        <Text style={styles.lineName}>IVA (19%)</Text>
+        <Text style={styles.lineAmount}>{formatCOP(taxInCents)}</Text>
+      </View>
 
       <View style={styles.lineRow}>
         <Text style={styles.totalLabel}>Total</Text>

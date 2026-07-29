@@ -8,7 +8,12 @@ import { CardForm } from '../components/CardForm';
 import { PaymentSummary } from '../components/PaymentSummary';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { useToast } from '../components/ToastProvider';
-import { selectCartDetails, selectCartTotalInCents } from '../features/cart/selectors';
+import {
+  selectCartDetails,
+  selectCartSubtotalInCents,
+  selectCartTaxInCents,
+  selectCartTotalInCents,
+} from '../features/cart/selectors';
 import { submitPayment } from '../features/checkout/checkoutSlice';
 import { RootStackParamList } from '../navigation/types';
 import { colors, spacing, typography } from '../theme';
@@ -25,6 +30,8 @@ export function CheckoutScreen({ navigation }: Props) {
   const { showToast } = useToast();
 
   const lines = useAppSelector(selectCartDetails);
+  const subtotalInCents = useAppSelector(selectCartSubtotalInCents);
+  const taxInCents = useAppSelector(selectCartTaxInCents);
   const totalInCents = useAppSelector(selectCartTotalInCents);
   const checkoutStatus = useAppSelector((state) => state.checkout.status);
 
@@ -89,6 +96,14 @@ export function CheckoutScreen({ navigation }: Props) {
       />
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Subtotal</Text>
+          <Text style={styles.summaryAmount}>{formatCOP(subtotalInCents)}</Text>
+        </View>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>IVA (19%)</Text>
+          <Text style={styles.summaryAmount}>{formatCOP(taxInCents)}</Text>
+        </View>
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total a pagar</Text>
           <Text style={styles.totalAmount}>{formatCOP(totalInCents)}</Text>
@@ -103,6 +118,8 @@ export function CheckoutScreen({ navigation }: Props) {
       <Backdrop visible={sheet === 'summary'} title="Confirma tu pago" onClose={() => setSheet('card')}>
         <PaymentSummary
           lines={lines}
+          subtotalInCents={subtotalInCents}
+          taxInCents={taxInCents}
           totalInCents={totalInCents}
           cardBrand={cardValues ? detectCardBrand(cardValues.number) : 'unknown'}
           cardLastFour={cardValues ? cardValues.number.slice(-4) : ''}
@@ -159,9 +176,23 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.border,
   },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  summaryLabel: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  summaryAmount: {
+    ...typography.body,
+    color: colors.text,
+  },
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
   totalLabel: {

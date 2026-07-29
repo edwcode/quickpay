@@ -24,7 +24,9 @@ describe('PaymentSummary', () => {
     const { getByText, getByTestId } = render(
       <PaymentSummary
         lines={lines}
-        totalInCents={20000}
+        subtotalInCents={20000}
+        taxInCents={3800}
+        totalInCents={23800}
         cardBrand="visa"
         cardLastFour="4242"
         loading={false}
@@ -44,7 +46,9 @@ describe('PaymentSummary', () => {
     const { getByText, getByTestId } = render(
       <PaymentSummary
         lines={lines}
-        totalInCents={20000}
+        subtotalInCents={20000}
+        taxInCents={3800}
+        totalInCents={23800}
         cardBrand="visa"
         cardLastFour="4242"
         loading={false}
